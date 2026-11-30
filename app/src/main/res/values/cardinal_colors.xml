@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Same shade as the app's background so there is no visible jump when the app appears -->
+    <color name="cardinal_black">#070B14</color>
+    <color name="cardinal_maroon">#22D3EE</color>
+</resources>

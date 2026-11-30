@@ -1,0 +1,21 @@
+*.iml
+.gradle/
+.kotlin/
+.idea/
+/build/
+/app/build/
+/app/release/
+/tiletest/build/
+/captures/
+.externalNativeBuild
+.cxx
+.DS_Store
+local.properties
+/local.properties
+
+# never publish signing keys or built apps
+*.jks
+*.keystore
+*.apk
+*.aab
+keystore.properties

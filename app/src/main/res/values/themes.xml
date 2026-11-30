@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Dark theme: the window behind the app is black (with the Cardinal icon) instead of white.
+         To use plain black with no icon, change @drawable/splash_background to @color/cardinal_black. -->
+    <style name="Theme.Cardinal" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@drawable/splash_background</item>
+        <item name="android:statusBarColor">@color/cardinal_black</item>
+        <item name="android:navigationBarColor">@color/cardinal_black</item>
+    </style>
+</resources>
