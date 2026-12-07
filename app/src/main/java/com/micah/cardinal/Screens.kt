@@ -356,14 +356,16 @@ fun HomeScreen(vm: AppViewModel) {
             }
             // Right side: the player, with the program guide underneath on Live TV only
             val showGuide = !vm.fullscreen && vm.section == Section.Live
+            val showDesc = !vm.fullscreen && vm.section != Section.Live     // Movies and Series: description under the player
             Column(Modifier.weight(1f).fillMaxHeight()) {
                 PlayerPane(
                     vm,
-                    if (showGuide) Modifier.fillMaxWidth().aspectRatio(16f / 9f)
+                    if (showGuide || showDesc) Modifier.fillMaxWidth().aspectRatio(16f / 9f)
                     else Modifier.weight(1f).fillMaxWidth(),
                     searchFr
                 )
                 if (showGuide) EpgPanel(vm, Modifier.weight(1f).fillMaxWidth())
+                if (showDesc) DescriptionPanel(vm, Modifier.weight(1f).fillMaxWidth())
             }
         }
     }
@@ -670,7 +672,13 @@ fun ChannelRow(vm: AppViewModel, ch: Channel, focusReq: FocusRequester? = null) 
                 RoundedCornerShape(8.dp)
             )
             .then(if (focusReq != null) Modifier.focusRequester(focusReq) else Modifier)
-            .focusBorder { rowFocused = it; if (it) vm.lastListId = ch.id }
+            .focusBorder {
+                rowFocused = it
+                if (it) {
+                    vm.lastListId = ch.id
+                    if (!live) { vm.detailItem = ch; vm.detailSec = vm.section }
+                }
+            }
             // Menu button: more options (move up/down in Favorites, remove from Recently watched)
             .onPreviewKeyEvent { e ->
                 if (e.type == KeyEventType.KeyDown && e.key == Key.Menu) {
@@ -806,7 +814,7 @@ fun EpisodePane(vm: AppViewModel) {
                         modifier = Modifier
                             .fillMaxWidth()
                             .then(if (ep.id == restoreEpId) Modifier.focusRequester(epFr) else Modifier)
-                            .focusBorder()
+                            .focusBorder { if (it) vm.detailEpisode = ep }
                             .clickable { vm.openEpisode(ep) }
                             .padding(horizontal = 12.dp, vertical = 10.dp),
                         verticalAlignment = Alignment.CenterVertically

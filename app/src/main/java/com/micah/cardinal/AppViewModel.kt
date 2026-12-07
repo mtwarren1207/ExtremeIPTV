@@ -3,6 +3,7 @@ package com.micah.cardinal
 import android.app.Application
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
@@ -171,6 +172,37 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     var restoreList = false
     var lastListId: String? = null
     var lastEpisodeId: String? = null
+
+    // ---------- Description of the highlighted movie / series / episode ----------
+    var detailItem by mutableStateOf<Channel?>(null)
+    var detailSec by mutableStateOf(Section.Movies)
+    var detailEpisode by mutableStateOf<Episode?>(null)
+    val infoCache = mutableStateMapOf<String, ItemInfo>()
+    private val infoLoading = mutableSetOf<String>()
+
+    fun infoKey(sec: Section, id: String) = "${prefs.active?.id}:${sec.key}:$id"
+
+    // Reads the plot, year, genre and cast once per title (a failed read is tried again next time)
+    fun loadInfo(sec: Section, ch: Channel) {
+        val acc = prefs.active ?: return
+        val key = infoKey(sec, ch.id)
+        val have = infoCache[key]
+        if ((have != null && !have.failed) || !infoLoading.add(key)) return
+        viewModelScope.launch {
+            try {
+                val api = XtreamClient.create(acc.server)
+                val el = if (sec == Section.Movies)
+                    api.vodInfo(acc.username, acc.password, "get_vod_info", ch.id)
+                else
+                    api.seriesInfoRaw(acc.username, acc.password, "get_series_info", ch.id)
+                infoCache[key] = parseItemInfo(el)
+            } catch (e: Exception) {
+                infoCache[key] = ItemInfo(failed = true)
+            } finally {
+                infoLoading.remove(key)
+            }
+        }
+    }
 
     // A slightly bigger buffer (60 s ahead, 30 s kept behind) so live TV can be paused and rewound a bit
     val player: ExoPlayer = ExoPlayer.Builder(app)
@@ -1361,6 +1393,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     fun showSeries(s: Channel) {
         val acc = prefs.active ?: return
         openSeries = s
+        detailEpisode = null
         episodes = emptyList()
         episodesLoading = true
         episodesError = null
@@ -1404,6 +1437,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         kidsSeriesReturn = false
         if (backToKids) kidsOpen = true
         openSeries = null
+        detailEpisode = null
         episodes = emptyList()
         episodesError = null
         episodesLoading = false

@@ -67,7 +67,8 @@ data class Episode(
     val title: String? = null,
     val episode_num: String? = null,
     val season: String? = null,
-    val container_extension: String? = null
+    val container_extension: String? = null,
+    val info: JsonElement? = null           // per-episode details (plot, duration), when the server sends them
 ) {
     val label: String
         get() {
@@ -162,6 +163,23 @@ interface XtreamApi {
         @Query("action") action: String,
         @Query("series_id") seriesId: String
     ): SeriesInfoResponse
+
+    // Full details of one series / one movie (plot, year, genre, cast), read as plain JSON
+    @GET("player_api.php")
+    suspend fun seriesInfoRaw(
+        @Query("username") username: String,
+        @Query("password") password: String,
+        @Query("action") action: String,
+        @Query("series_id") seriesId: String
+    ): JsonElement
+
+    @GET("player_api.php")
+    suspend fun vodInfo(
+        @Query("username") username: String,
+        @Query("password") password: String,
+        @Query("action") action: String,
+        @Query("vod_id") vodId: String
+    ): JsonElement
 
     @GET("player_api.php")
     suspend fun shortEpg(

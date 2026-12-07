@@ -17,7 +17,7 @@ android {
         applicationId = "com.micah.extremeiptv"
         minSdk = 25
         targetSdk = 37
-        versionCode = 27
+        versionCode = 28
         versionName = "2.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
