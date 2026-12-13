@@ -962,7 +962,30 @@ fun PlayerPane(vm: AppViewModel, modifier: Modifier, search: FocusRequester) {
             },
             modifier = Modifier.fillMaxSize()
         )
-        if (vm.nowPlaying == null) {
+        // Movies and Series: show the artwork of the highlighted title in the mini player.
+        // The video comes back when the highlighted movie is the one playing, or while you browse
+        // the episodes of a series that is already playing.
+        val artSec = vm.section
+        val artItem: Channel? = if (artSec == Section.Series && vm.openSeries != null) vm.openSeries
+            else if (vm.detailSec == artSec) vm.detailItem else null
+        val artUrl = artItem?.art
+        val isPlayingIt = vm.nowPlaying != null && when {
+            artSec == Section.Movies -> vm.playingKind == Section.Movies && vm.nowPlaying?.id == artItem?.id
+            artSec == Section.Series && vm.openSeries != null -> true
+            else -> false
+        }
+        val showArt = !vm.fullscreen && artSec != Section.Live && artUrl != null && !isPlayingIt
+        if (showArt) {
+            Box(Modifier.matchParentSize().background(Color(0xFF0C1220))) {
+                AsyncImage(
+                    model = artUrl,
+                    contentDescription = null,
+                    contentScale = ContentScale.Fit,
+                    modifier = Modifier.fillMaxSize().padding(6.dp)
+                )
+            }
+        }
+        if (vm.nowPlaying == null && !showArt) {
             Text("Pick something to start watching", modifier = Modifier.align(Alignment.Center))
         }
         // Burgundy highlight on the mini player while the cursor is on it
