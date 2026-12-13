@@ -27,8 +27,8 @@ android {
         applicationId = "com.micah.extremeiptv"
         minSdk = 25
         targetSdk = 37
-        versionCode = 30
-        versionName = "2.2"
+        versionCode = 31
+        versionName = "2.3"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -40,6 +40,9 @@ android {
                 storePassword = keystoreProps.getProperty("storePassword")
                 keyAlias = keystoreProps.getProperty("keyAlias")
                 keyPassword = keystoreProps.getProperty("keyPassword")
+                // Old-style (V1) signature as well as V2/V3: some Fire TV installers show a blank screen without it
+                enableV1Signing = true
+                enableV2Signing = true
             }
         }
     }
