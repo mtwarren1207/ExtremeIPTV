@@ -172,6 +172,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     var restoreList = false
     var lastListId: String? = null
     var lastEpisodeId: String? = null
+    var jumpEpisodeId by mutableStateOf<String?>(null)   // set when a series opens: the episode to land on
 
     // ---------- Description of the highlighted movie / series / episode ----------
     var detailItem by mutableStateOf<Channel?>(null)
@@ -1394,6 +1395,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         val acc = prefs.active ?: return
         openSeries = s
         detailEpisode = null
+        jumpEpisodeId = null
         episodes = emptyList()
         episodesLoading = true
         episodesError = null
@@ -1423,6 +1425,13 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                     episodes = sorted
                     selectedSeason = (sorted.firstOrNull { (it.season?.trim()?.toIntOrNull() ?: 0) >= 1 } ?: sorted.firstOrNull())?.season?.trim()   // Season 1 first, not "specials"
                     if (sorted.isEmpty()) episodesError = "No episodes found."
+                    // Land on the episode you watched last in this series
+                    val savedId = prefs.lastEpisode(s.id)
+                    val savedEp = if (savedId != null) sorted.firstOrNull { it.id == savedId } else null
+                    if (savedEp != null) {
+                        savedEp.season?.trim()?.takeIf { it.isNotEmpty() }?.let { selectedSeason = it }
+                        jumpEpisodeId = savedEp.id
+                    }
                 }
             } catch (e: Exception) {
                 if (openSeries?.id == s.id) episodesError = "Could not load episodes: ${e.message}"
@@ -1699,6 +1708,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     fun playEpisode(ep: Episode, startAt: Long = 0L) {
         val ch = Channel(stream_id = ep.id, name = ep.label, container_extension = ep.container_extension)
         lastEpisodeId = ep.id
+        val sid = openSeries?.id
+        val eid = ep.id
+        if (!sid.isNullOrEmpty() && !eid.isNullOrEmpty()) prefs.setLastEpisode(sid, eid)
         ep.season?.trim()?.takeIf { it.isNotEmpty() }?.let { selectedSeason = it }
         play(ch, Section.Series, startAt)
         openSeries?.let { addRecent(Section.Series, it.id) }

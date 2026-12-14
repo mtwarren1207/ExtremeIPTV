@@ -442,6 +442,10 @@ class Prefs(context: Context) {
 
     fun resumePos(sec: Section, id: String): Long = progressMap()["${sec.key}:$id"] ?: 0L
 
+    // The last episode you played in each series, so opening the series lands on it again
+    fun lastEpisode(seriesId: String): String? = sp.getString("${aid}_lastep_$seriesId", null)
+    fun setLastEpisode(seriesId: String, episodeId: String) { sp.edit().putString("${aid}_lastep_$seriesId", episodeId).apply() }
+
     // Movies and episodes that have been watched (all the way, or into the end credits)
     fun watched(): Set<String> = sp.getStringSet("${aid}_watched", emptySet())?.toSet() ?: emptySet()
     fun setWatched(all: Set<String>) { sp.edit().putStringSet("${aid}_watched", HashSet(all)).apply() }

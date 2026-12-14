@@ -740,11 +740,20 @@ fun WatchedDot(modifier: Modifier = Modifier) {
 fun EpisodePane(vm: AppViewModel) {
     BackHandler { vm.restoreList = true; vm.closeSeries() }
     // Coming back from watching an episode: land on that episode
-    val restoreEpId = remember { if (vm.restoreList) vm.lastEpisodeId else null }
+    var restoreEpId by remember { mutableStateOf(if (vm.restoreList) vm.lastEpisodeId else null) }
     val epFr = remember { FocusRequester() }
     val epState = rememberLazyListState()
     var epRestored by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { vm.restoreList = false }
+    // Opening a series you have watched before: land on the episode you played last
+    LaunchedEffect(vm.jumpEpisodeId) {
+        val j = vm.jumpEpisodeId
+        if (j != null) {
+            restoreEpId = j
+            epRestored = false
+            vm.jumpEpisodeId = null
+        }
+    }
 
     val err = vm.episodesError
     Column(
@@ -794,7 +803,7 @@ fun EpisodePane(vm: AppViewModel) {
         val shown = remember(vm.episodes, curSeason) {
             if (seasons.size > 1) vm.episodes.filter { (it.season?.trim().takeUnless { x -> x.isNullOrEmpty() } ?: "?") == curSeason } else vm.episodes
         }
-        LaunchedEffect(shown.size, vm.episodesLoading) {
+        LaunchedEffect(shown.size, vm.episodesLoading, restoreEpId) {
             if (restoreEpId != null && !epRestored && !vm.episodesLoading) {
                 val idx = shown.indexOfFirst { it.id == restoreEpId }
                 if (idx >= 0) {
