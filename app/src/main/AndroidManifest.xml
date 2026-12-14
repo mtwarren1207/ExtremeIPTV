@@ -16,6 +16,10 @@
         android:theme="@style/Theme.Cardinal"
         android:usesCleartextTraffic="true">
 
+        <receiver
+            android:name=".UpdateResultReceiver"
+            android:exported="false" />
+
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.updates"

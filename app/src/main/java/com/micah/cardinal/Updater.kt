@@ -96,12 +96,31 @@ object Updater {
         }
     }
 
+    /**
+     * Installs through Android's PackageInstaller session API. The app copies the APK into the session
+     * itself, so the system installer never has to reach back into this app (its content provider) while
+     * Fire OS has this app frozen in the background. That reach-back is what left the installer blank.
+     */
     fun install(ctx: Context, apk: File) {
-        val uri = FileProvider.getUriForFile(ctx, "${ctx.packageName}.updates", apk)
-        val i = Intent(Intent.ACTION_VIEW)
-            .setDataAndType(uri, "application/vnd.android.package-archive")
-            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
-        ctx.startActivity(i)
+        val pi = ctx.packageManager.packageInstaller
+        val params = android.content.pm.PackageInstaller.SessionParams(
+            android.content.pm.PackageInstaller.SessionParams.MODE_FULL_INSTALL
+        )
+        params.setSize(apk.length())
+        val id = pi.createSession(params)
+        pi.openSession(id).use { session ->
+            apk.inputStream().use { ins ->
+                session.openWrite("update.apk", 0, apk.length()).use { os ->
+                    ins.copyTo(os)
+                    session.fsync(os)
+                }
+            }
+            val intent = Intent(ctx, UpdateResultReceiver::class.java)
+            val flags = android.app.PendingIntent.FLAG_UPDATE_CURRENT or
+                (if (Build.VERSION.SDK_INT >= 31) android.app.PendingIntent.FLAG_MUTABLE else 0)
+            val pending = android.app.PendingIntent.getBroadcast(ctx, id, intent, flags)
+            session.commit(pending.intentSender)
+        }
     }
 }
 
@@ -126,6 +145,32 @@ fun UpdateDialog(info: UpdateInfo, status: String, busy: Boolean, onUpdate: () -
                     }
                     Button(onClick = onLater, enabled = !busy, modifier = Modifier.focusBorder()) { Text("Later") }
                 }
+            }
+        }
+    }
+}
+
+/** Receives the installer's answer: opens its confirmation screen, or reports why the install failed. */
+class UpdateResultReceiver : android.content.BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+        val status = intent.getIntExtra(android.content.pm.PackageInstaller.EXTRA_STATUS, -999)
+        when (status) {
+            android.content.pm.PackageInstaller.STATUS_PENDING_USER_ACTION -> {
+                @Suppress("DEPRECATION")
+                val confirm = if (Build.VERSION.SDK_INT >= 33)
+                    intent.getParcelableExtra(Intent.EXTRA_INTENT, Intent::class.java)
+                else intent.getParcelableExtra<Intent>(Intent.EXTRA_INTENT)
+                if (confirm != null) {
+                    confirm.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    try { context.startActivity(confirm) } catch (e: Exception) {
+                        android.widget.Toast.makeText(context, "Could not open the installer: ${e.message}", android.widget.Toast.LENGTH_LONG).show()
+                    }
+                }
+            }
+            android.content.pm.PackageInstaller.STATUS_SUCCESS -> { }
+            else -> {
+                val msg = intent.getStringExtra(android.content.pm.PackageInstaller.EXTRA_STATUS_MESSAGE) ?: "unknown error"
+                android.widget.Toast.makeText(context, "Update failed ($status): $msg", android.widget.Toast.LENGTH_LONG).show()
             }
         }
     }
